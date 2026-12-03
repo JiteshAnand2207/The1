@@ -65,3 +65,44 @@ chi2_stat = np.sum((counts - expected)**2 / expected)
 dof = len(counts) - 1 - m_params
 chi2_table = stats.chi2.ppf(1 - alpha, dof)
 return chi2_stat, chi2_table, dof
+
+
+import numpy as np
+from math import sqrt
+def lcg(seed, a, c, m, N):
+ X = np.empty(N, dtype = np.uint64)
+ X[0] = seed % m
+ for i in range(1,N):
+ X[i] = (a* X[i-1] + c) % m
+ return X
+def freq_chi_square(R,k=10):
+ N = len(R)
+ counts, _ = np.histogram(R,bins=k, range=(0.0,1.0))
+ expected = N / k
+ chi2 = np.sum((counts - expected)**2/expected)
+ return chi2, counts, expected
+def ks_statistic(R):
+ R_sorted = np.sort(R)
+ N = len(R_sorted)
+ i = np.arange(1,N+1)
+ d_plus = np.max(i/N-R_sorted)
+ d_minus = np.max(R_sorted - (i-1)/N)
+ D = max(d_plus, d_minus)
+ return D
+def run_test(N, k=10, alpha=0.05):
+ m, a, c, seed = 2**31, 1103515245, 12345, 123456789
+ X = lcg(seed, a, c, m, N)
+ R = X / float(m)
+ chi2, counts, expected = freq_chi_square(R,k)
+ df = k - 1
+ chi2_crit = 16.919
+ D = ks_statistic(R)
+ D_alpha = 1.36/sqrt(N)
+ print(f"\n--- N = {N} ---")
+ print("Observed counts:", counts)
+ print(f"Chi square = {chi2:.4f}, Critical = {chi2_crit}")
+ print("Result:", "Accept" if chi2 <= chi2_crit else "Reject")
+ print(f"K-S D = {D:.6f}, D_alpha = {D_alpha:.6f}")
+ print("Result:", "Accept" if D <= D_alpha else "Reject")
+for N in [100,1000,10000]:
+ run_test(N)
